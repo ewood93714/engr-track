@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ENGR-Track">
+<title>ENGR-Track</title>
+<meta name="claude:search" content="A grade calculator styled like an iPhone app. Students enter their category averages to get a weighted course grade, the final exam score needed for an A, B or C, and a weekly study hours and burnout check based on credit hours and work hours. It looks like a native iOS app with grouped lists, a segmented control and a bottom tab bar inside a phone frame.">
+<style>
+:root {
+	color-scheme: light dark;
+	--desk: #dedee3;
+	--bg: #f2f2f7;
+	--card: #ffffff;
+	--text: #000000;
+	--sub: #6d6d72;
+	--sep: #c6c6c8;
+	--fill: #e9e9ee;
+	--seg: #ffffff;
+	--bar: rgba(248, 248, 248, 0.95);
+	--blue: #007aff;
+	--red: #d70015;
+	--green: #248a3d;
+	--orange: #c45500;
+	--redbg: #ffe6e4;
+	--greenbg: #e2f5e7;
+	--onbadge: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme=light]) {
+		--desk: #0c0c0d;
+		--bg: #000000;
+		--card: #1c1c1e;
+		--text: #ffffff;
+		--sub: #8e8e93;
+		--sep: #38383a;
+		--fill: #2c2c2e;
+		--seg: #636366;
+		--bar: rgba(22, 22, 22, 0.95);
+		--blue: #0a84ff;
+		--red: #ff453a;
+		--green: #30d158;
+		--orange: #ff9f0a;
+		--redbg: #3b1311;
+		--greenbg: #0f2e18;
+		--onbadge: #000000;
+	}
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] {
+	color-scheme: dark;
+	--desk: #0c0c0d;
+	--bg: #000000;
+	--card: #1c1c1e;
+	--text: #ffffff;
+	--sub: #8e8e93;
+	--sep: #38383a;
+	--fill: #2c2c2e;
+	--seg: #636366;
+	--bar: rgba(22, 22, 22, 0.95);
+	--blue: #0a84ff;
+	--red: #ff453a;
+	--green: #30d158;
+	--orange: #ff9f0a;
+	--redbg: #3b1311;
+	--greenbg: #0f2e18;
+	--onbadge: #000000;
+}
+
+* { box-sizing: border-box; }
+
+body {
+	margin: 0;
+	min-height: 100vh;
+	padding: 16px;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	background: var(--desk);
+	color: var(--text);
+	font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "Helvetica Neue", Helvetica, Arial, sans-serif;
+	-webkit-font-smoothing: antialiased;
+}
+
+/* phone frame */
+.phone {
+	position: relative;
+	width: 412px;
+	height: min(866px, calc(100vh - 32px));
+	min-height: 600px;
+	display: flex;
+	flex-direction: column;
+	background: var(--bg);
+	border: 11px solid #111;
+	border-radius: 56px;
+	box-shadow: 0 0 0 2px #3a3a3c, 0 24px 60px rgba(0, 0, 0, 0.25);
+	overflow: hidden;
+}
+.island {
+	position: absolute;
+	top: 11px;
+	left: 50%;
+	transform: translateX(-50%);
+	width: 120px;
+	height: 34px;
+	background: #000;
+	border-radius: 20px;
+	z-index: 5;
+}
+.statusbar {
+	flex-shrink: 0;
+	height: 52px;
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 6px 30px 0 40px;
+	font-size: 16px;
+	font-weight: 600;
+}
+.statusbar .icons { display: flex; gap: 6px; align-items: center; }
+.screen {
+	position: relative;
+	flex: 1;
+	overflow-y: auto;
+	padding-bottom: 24px;
+}
+.hidden { display: none; }
+
+/* top of each page */
+.navbar {
+	height: 44px;
+	display: flex;
+	justify-content: flex-end;
+	align-items: center;
+	padding: 0 16px;
+}
+.navbtn {
+	border: 0;
+	background: none;
+	color: var(--blue);
+	font: inherit;
+	font-size: 17px;
+	cursor: pointer;
+	padding: 8px 0;
+}
+h1 {
+	font-size: 34px;
+	font-weight: 700;
+	margin: 0 16px 14px;
+	letter-spacing: 0.2px;
+}
+
+/* segmented control */
+.segment {
+	display: flex;
+	margin: 0 16px;
+	padding: 2px;
+	background: var(--fill);
+	border-radius: 9px;
+}
+.seg {
+	flex: 1;
+	height: 32px;
+	border: 0;
+	border-radius: 7px;
+	background: none;
+	color: var(--text);
+	font: inherit;
+	font-size: 14px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.seg.on {
+	background: var(--seg);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
+
+/* lists */
+.label {
+	font-size: 13px;
+	color: var(--sub);
+	margin: 24px 32px 7px;
+}
+.note {
+	font-size: 13px;
+	color: var(--sub);
+	margin: 8px 32px 0;
+	line-height: 1.4;
+}
+.group {
+	background: var(--card);
+	border-radius: 10px;
+	margin: 0 16px;
+	overflow: hidden;
+}
+.row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	width: 100%;
+	min-height: 46px;
+	padding: 6px 16px;
+	border: 0;
+	background: none;
+	color: var(--text);
+	font: inherit;
+	font-size: 17px;
+	text-align: left;
+}
+.row + .row::before, .tier + .tier::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	left: 16px;
+	right: 0;
+	border-top: 0.5px solid var(--sep);
+}
+.rowtext { flex: 1; line-height: 1.25; }
+.small { font-size: 13px; color: var(--sub); margin-top: 2px; }
+.grey { color: var(--sub); }
+.unit { width: 14px; color: var(--sub); }
+
+input { font-family: inherit; }
+.num {
+	width: 64px;
+	height: 34px;
+	border: 0;
+	border-radius: 8px;
+	background: var(--fill);
+	color: var(--text);
+	font-size: 17px;
+	text-align: right;
+	padding: 0 8px;
+	outline: none;
+	-moz-appearance: textfield;
+	appearance: textfield;
+}
+.num::-webkit-inner-spin-button, .num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.namebox {
+	flex: 1;
+	width: 0;
+	height: 34px;
+	border: 0;
+	border-radius: 6px;
+	background: none;
+	color: var(--text);
+	font-size: 17px;
+	padding: 0 4px;
+	outline: none;
+}
+.num:focus, .namebox:focus { box-shadow: 0 0 0 2px var(--blue); }
+
+.head { min-height: 32px; font-size: 13px; color: var(--sub); }
+.head .hname { flex: 1; padding-left: 34px; }
+.head .hcol { width: 64px; text-align: right; padding-right: 8px; }
+
+.minus, .plus {
+	position: relative;
+	flex-shrink: 0;
+	width: 22px;
+	height: 22px;
+	border: 0;
+	border-radius: 50%;
+	padding: 0;
+	cursor: pointer;
+}
+.minus { background: var(--red); }
+.plus { background: var(--green); }
+.minus::after, .plus::after, .plus::before {
+	content: "";
+	position: absolute;
+	left: 5px;
+	right: 5px;
+	top: 10px;
+	height: 2px;
+	background: #fff;
+	border-radius: 1px;
+}
+.plus::before { transform: rotate(90deg); }
+.addrow { color: var(--blue); cursor: pointer; gap: 12px; }
+
+.error {
+	display: none;
+	margin: 12px 32px 0;
+	color: var(--red);
+	font-size: 15px;
+}
+
+.bigbtn {
+	display: block;
+	width: calc(100% - 32px);
+	height: 50px;
+	margin: 20px 16px 0;
+	border: 0;
+	border-radius: 12px;
+	background: var(--blue);
+	color: #fff;
+	font: inherit;
+	font-size: 17px;
+	font-weight: 600;
+	cursor: pointer;
+}
+.bigbtn:active, .row.link:active, .addrow:active { opacity: 0.6; }
+
+/* results */
+.result { padding: 18px 16px 16px; text-align: center; }
+.bigline { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.bignum { font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.badge {
+	display: inline-flex;
+	flex-shrink: 0;
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	align-items: center;
+	justify-content: center;
+	color: var(--onbadge);
+	font-size: 15px;
+	font-weight: 700;
+}
+.badge.big { width: 40px; height: 40px; font-size: 21px; }
+.link { color: var(--blue); cursor: pointer; justify-content: space-between; }
+.chev {
+	width: 9px;
+	height: 9px;
+	border-top: 2px solid var(--sep);
+	border-right: 2px solid var(--sep);
+	transform: rotate(45deg);
+	margin-right: 4px;
+}
+.spaced { margin-top: 12px; }
+
+.tier { position: relative; padding: 12px 16px; }
+.tierhead { display: flex; align-items: center; gap: 10px; }
+.tiername { flex: 1; font-size: 17px; }
+.need { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.bar {
+	position: relative;
+	height: 8px;
+	margin: 10px 0 6px;
+	border-radius: 4px;
+	background: var(--fill);
+}
+.fill { height: 100%; border-radius: 4px; }
+.limit {
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	width: 2px;
+	background: var(--text);
+}
+.msg { font-size: 14px; line-height: 1.35; }
+.barrow { padding: 12px 16px 14px; }
+
+.alert {
+	margin: 12px 16px 0;
+	padding: 14px 16px;
+	border-radius: 10px;
+	font-size: 15px;
+	line-height: 1.35;
+}
+.alert b { display: block; font-size: 17px; margin-bottom: 2px; }
+.alert.bad { background: var(--redbg); color: var(--red); }
+.alert.ok { background: var(--greenbg); color: var(--green); }
+
+.empty { text-align: center; padding: 48px 24px 0; color: var(--sub); }
+.empty h2 { margin: 0 0 6px; font-size: 20px; color: var(--text); }
+.empty p { margin: 0; font-size: 15px; }
+
+.foot { text-align: center; font-size: 13px; color: var(--sub); margin: 30px 0 4px; }
+
+/* tab bar */
+.bottom {
+	flex-shrink: 0;
+	background: var(--bar);
+	border-top: 0.5px solid var(--sep);
+}
+.tabbar { display: flex; height: 52px; padding-top: 4px; }
+.tab {
+	flex: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 2px;
+	border: 0;
+	background: none;
+	color: #999;
+	font: inherit;
+	font-size: 10px;
+	font-weight: 500;
+	cursor: pointer;
+}
+.tab.on { color: var(--blue); }
+.tab svg { width: 26px; height: 26px; }
+.home {
+	width: 134px;
+	height: 5px;
+	margin: 12px auto 8px;
+	border-radius: 3px;
+	background: var(--text);
+}
+
+/* on an actual phone, drop the fake frame */
+@media (max-width: 500px) {
+	body { padding: 0; display: block; }
+	.phone {
+		width: 100%;
+		height: 100vh;
+		height: 100dvh;
+		min-height: 0;
+		border: 0;
+		border-radius: 0;
+		box-shadow: none;
+	}
+	.island, .statusbar, .home { display: none; }
+	.screen { padding-top: env(safe-area-inset-top); }
+	.bottom { padding-bottom: max(env(safe-area-inset-bottom), 6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	* { transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="phone">
+	<div class="island"></div>
+	<div class="statusbar">
+		<span id="clock">9:41</span>
+		<span class="icons">
+			<svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+			<svg width="27" height="13" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="23" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="17" height="9" rx="2" fill="currentColor"/><rect x="24.5" y="4.5" width="2" height="4" rx="1" fill="currentColor" opacity="0.4"/></svg>
+		</span>
+	</div>
+
+	<div class="screen" id="screen">
+
+		<!-- GRADES TAB -->
+		<div class="page" id="page-grades">
+			<div class="navbar"><button class="navbtn" onclick="clearScores()">Clear</button></div>
+			<h1>Grades</h1>
+
+			<div class="segment">
+				<button class="seg on" id="seg-engr" onclick="setMode('engr')">ENGR 1201</button>
+				<button class="seg" id="seg-custom" onclick="setMode('custom')">Custom</button>
+			</div>
+
+			<div class="label">Category averages</div>
+			<div class="group" id="catList"></div>
+			<div class="note" id="weightNote"></div>
+
+			<div class="error" id="gradeError"></div>
+			<button class="bigbtn" onclick="calculateGrade()">Calculate</button>
+
+			<div id="gradeResult"></div>
+			<p class="foot">ENGR-Track v1.0</p>
+		</div>
+
+		<!-- FINAL TAB -->
+		<div class="page hidden" id="page-final">
+			<div class="navbar"></div>
+			<h1>Final Exam</h1>
+			<div id="finalContent"></div>
+		</div>
+
+		<!-- STUDY TAB -->
+		<div class="page hidden" id="page-study">
+			<div class="navbar"></div>
+			<h1>Study Load</h1>
+
+			<div class="label">Your week</div>
+			<div class="group">
+				<div class="row">
+					<span class="rowtext">Credit hours this semester</span>
+					<input class="num" id="credits" type="number" inputmode="decimal" placeholder="0">
+				</div>
+				<div class="row">
+					<span class="rowtext">Work + commute hours per week</span>
+					<input class="num" id="work" type="number" inputmode="decimal" placeholder="0">
+				</div>
+			</div>
+			<div class="note">Class time is counted as 1 hour per credit hour. Study time uses the 2:1 rule from the syllabus: at least 2 hours outside of class for every hour in class.</div>
+
+			<div class="error" id="studyError"></div>
+			<button class="bigbtn" onclick="checkWorkload()">Check My Week</button>
+
+			<div id="studyResult"></div>
+		</div>
+
+	</div>
+
+	<div class="bottom">
+		<nav class="tabbar">
+			<button class="tab on" id="tab-grades" onclick="showTab('grades')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h8.5L19 7.5V21H6z"/><path d="M14 3v5h5"/><path d="M9 12.5h7M9 16.5h7"/></svg>
+				<span>Grades</span>
+			</button>
+			<button class="tab" id="tab-final" onclick="showTab('final')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+				<span>Final</span>
+			</button>
+			<button class="tab" id="tab-study" onclick="showTab('study')">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>
+				<span>Study</span>
+			</button>
+		</nav>
+		<div class="home"></div>
+	</div>
+</div>
+
+<script>
+// ENGR 1201 syllabus weights (final exam is the other 10%)
+let engr = [
+	{ name: "Midterm Exam", weight: 10, score: "" },
+	{ name: "Team Project", weight: 30, score: "" },
+	{ name: "Attendance", weight: 5, score: "" },
+	{ name: "Professionalism", weight: 5, score: "" },
+	{ name: "Written / In-Class Work", weight: 20, score: "" },
+	{ name: "CONNECT", weight: 10, score: "" },
+	{ name: "Name Project", weight: 10, score: "" }
+];
+const ENGR_FINAL = 10;
+
+let custom = [];
+let customFinal = "";
+
+let mode = "engr";
+let gradeResult = null;
+
+const targets = [
+	{ letter: "A", min: 90 },
+	{ letter: "B", min: 80 },
+	{ letter: "C", min: 70 }
+];
+
+const WEEK_LIMIT = 60;
+
+
+function blankCustom() {
+	custom = [
+		{ name: "", weight: "", score: "" },
+		{ name: "", weight: "", score: "" },
+		{ name: "", weight: "", score: "" }
+	];
+	customFinal = "";
+}
+
+function esc(text) {
+	return String(text)
+		.replace(/&/g, "&amp;")
+		.replace(/</g, "&lt;")
+		.replace(/>/g, "&gt;")
+		.replace(/"/g, "&quot;");
+}
+
+function round1(n) {
+	return Math.round(n * 10) / 10;
+}
+
+// normal rounding, but 89.96 shows as 89.9 (still a B) instead of 90.0
+function showPct(n) {
+	let rounded = round1(n);
+	if (letterFor(rounded) != letterFor(n)) {
+		rounded = Math.floor(Math.round(n * 10000) / 1000) / 10;
+	}
+	return rounded.toFixed(1);
+}
+
+// round up so you never aim a little too low on the final
+function up1(n) {
+	return Math.ceil(Math.round(n * 10000) / 1000) / 10;
+}
+
+function letterFor(percent) {
+	if (percent >= 90) return "A";
+	if (percent >= 80) return "B";
+	if (percent >= 70) return "C";
+	if (percent >= 60) return "D";
+	return "F";
+}
+
+function letterColor(letter) {
+	if (letter == "A") return "var(--green)";
+	if (letter == "B") return "var(--blue)";
+	if (letter == "C") return "var(--orange)";
+	return "var(--red)";
+}
+
+function showError(id, message) {
+	let box = document.getElementById(id);
+	box.textContent = message;
+	box.style.display = "block";
+}
+
+function hideError(id) {
+	document.getElementById(id).style.display = "none";
+}
+
+
+// ---------- GRADES TAB ----------
+
+function renderCategories() {
+	let html = "";
+
+	if (mode == "engr") {
+		for (let i = 0; i < engr.length; i++) {
+			html += '<div class="row">' +
+				'<div class="rowtext">' + engr[i].name + '<div class="small">' + engr[i].weight + '% of grade</div></div>' +
+				'<input class="num" type="number" inputmode="decimal" placeholder="--" value="' + esc(engr[i].score) + '" oninput="engr[' + i + '].score = this.value">' +
+				'<span class="unit">%</span>' +
+				'</div>';
+		}
+		html += '<div class="row"><div class="rowtext">Final Exam<div class="small">' + ENGR_FINAL + '% of grade</div></div><span class="grey">Not taken yet</span></div>';
+	} else {
+		html += '<div class="row head"><span class="hname">Category</span><span class="hcol">Weight</span><span class="hcol">Score</span></div>';
+		for (let i = 0; i < custom.length; i++) {
+			html += '<div class="row">' +
+				'<button class="minus" onclick="removeRow(' + i + ')" aria-label="Remove category"></button>' +
+				'<input class="namebox" type="text" placeholder="Category" value="' + esc(custom[i].name) + '" oninput="custom[' + i + '].name = this.value">' +
+				'<input class="num" type="number" inputmode="decimal" placeholder="%" value="' + esc(custom[i].weight) + '" oninput="custom[' + i + '].weight = this.value; updateWeightNote()">' +
+				'<input class="num" type="number" inputmode="decimal" placeholder="%" value="' + esc(custom[i].score) + '" oninput="custom[' + i + '].score = this.value">' +
+				'</div>';
+		}
+		html += '<button class="row addrow" onclick="addRow()"><span class="plus"></span>Add Category</button>';
+		html += '<div class="row"><span class="rowtext">Final Exam weight</span>' +
+			'<input class="num" type="number" inputmode="decimal" placeholder="%" value="' + esc(customFinal) + '" oninput="customFinal = this.value; updateWeightNote()">' +
+			'<span class="unit">%</span></div>';
+	}
+
+	document.getElementById("catList").innerHTML = html;
+	updateWeightNote();
+}
+
+function updateWeightNote() {
+	let note = document.getElementById("weightNote");
+
+	if (mode == "engr") {
+		note.textContent = "These categories are 90% of your grade. The final exam is the last 10%.";
+		note.style.color = "";
+		return;
+	}
+
+	let total = parseFloat(customFinal) || 0;
+	for (let i = 0; i < custom.length; i++) {
+		total += parseFloat(custom[i].weight) || 0;
+	}
+
+	if (Math.abs(total - 100) < 0.01) {
+		note.textContent = "Weights add up to 100%. Good to go.";
+		note.style.color = "var(--green)";
+	} else {
+		note.textContent = "Weights add up to " + round1(total) + "%. They need to add up to 100%, including the final.";
+		note.style.color = "";
+	}
+}
+
+function setMode(newMode) {
+	mode = newMode;
+	document.getElementById("seg-engr").className = "seg";
+	document.getElementById("seg-custom").className = "seg";
+	document.getElementById("seg-" + newMode).className = "seg on";
+
+	gradeResult = null;
+	hideError("gradeError");
+	renderCategories();
+	renderResult();
+}
+
+function addRow() {
+	custom.push({ name: "", weight: "", score: "" });
+	renderCategories();
+	let names = document.querySelectorAll(".namebox");
+	names[names.length - 1].focus();
+}
+
+function removeRow(index) {
+	custom.splice(index, 1);
+	renderCategories();
+}
+
+function clearScores() {
+	if (mode == "engr") {
+		for (let i = 0; i < engr.length; i++) {
+			engr[i].score = "";
+		}
+	} else {
+		blankCustom();
+	}
+	gradeResult = null;
+	hideError("gradeError");
+	renderCategories();
+	renderResult();
+}
+
+function calculateGrade() {
+	hideError("gradeError");
+
+	let list = engr;
+	let finalWeight = ENGR_FINAL;
+	if (mode == "custom") {
+		list = custom;
+		finalWeight = parseFloat(customFinal);
+	}
+
+	if (list.length == 0) {
+		showError("gradeError", "Add at least one category.");
+		return;
+	}
+
+	let points = 0;
+	let used = 0;
+
+	for (let i = 0; i < list.length; i++) {
+		let name = list[i].name.trim();
+		let weight = parseFloat(list[i].weight);
+		let score = parseFloat(list[i].score);
+
+		if (name == "") {
+			showError("gradeError", "Give category " + (i + 1) + " a name.");
+			return;
+		}
+		if (isNaN(weight) || weight <= 0) {
+			showError("gradeError", "Enter a weight for " + name + ".");
+			return;
+		}
+		if (isNaN(score)) {
+			showError("gradeError", "Enter your score for " + name + ". If it isn't graded yet, put your best guess.");
+			return;
+		}
+		if (score < 0 || score > 150) {
+			showError("gradeError", "Your " + name + " score should be between 0 and 150.");
+			return;
+		}
+
+		// weighted score = category score x category weight
+		points += score * (weight / 100);
+		used += weight;
+	}
+
+	if (isNaN(finalWeight) || finalWeight <= 0) {
+		showError("gradeError", "Enter how much the final exam is worth.");
+		return;
+	}
+	if (Math.abs(used + finalWeight - 100) > 0.01) {
+		showError("gradeError", "Your weights add up to " + round1(used + finalWeight) + "%. They need to add up to 100%.");
+		return;
+	}
+
+	gradeResult = {
+		points: points,
+		used: used,
+		average: points / used * 100,
+		finalWeight: finalWeight
+	};
+
+	renderResult();
+
+	let screen = document.getElementById("screen");
+	let box = document.getElementById("gradeResult");
+	screen.scrollTo({ top: box.offsetTop - 12, behavior: "smooth" });
+}
+
+function renderResult() {
+	let box = document.getElementById("gradeResult");
+
+	if (gradeResult == null) {
+		box.innerHTML = "";
+		return;
+	}
+
+	let r = gradeResult;
+	let letter = letterFor(r.average);
+
+	box.innerHTML =
+		'<div class="label">Your current grade</div>' +
+		'<div class="group result">' +
+			'<div class="bigline">' +
+				'<span class="bignum">' + showPct(r.average) + '%</span>' +
+				'<span class="badge big" style="background:' + letterColor(letter) + '">' + letter + '</span>' +
+			'</div>' +
+			'<div class="small">You have ' + round1(r.points) + ' of the ' + round1(r.used) + ' points counted so far. The final is worth ' + round1(r.finalWeight) + ' more.</div>' +
+		'</div>' +
+		'<div class="group spaced">' +
+			'<button class="row link" onclick="showTab(\'final\')">See what you need on the final<span class="chev"></span></button>' +
+		'</div>';
+}
+
+
+// ---------- FINAL TAB ----------
+
+function renderFinal() {
+	let box = document.getElementById("finalContent");
+
+	if (gradeResult == null) {
+		box.innerHTML =
+			'<div class="empty">' +
+				'<h2>No grade yet</h2>' +
+				'<p>Enter your scores on the Grades tab and tap Calculate.</p>' +
+			'</div>' +
+			'<button class="bigbtn" onclick="showTab(\'grades\')">Go to Grades</button>';
+		return;
+	}
+
+	let r = gradeResult;
+	let html = '<div class="note" style="margin-top:0">Your final is worth ' + round1(r.finalWeight) + '% of your grade. Going in, you have ' + round1(r.points) + ' points.</div>';
+
+	html += '<div class="label">Score needed on the final</div><div class="group">';
+
+	for (let i = 0; i < targets.length; i++) {
+		let t = targets[i];
+
+		// needed on final = (target - current weighted score) / final weight
+		let needed = up1((t.min - r.points) * 100 / r.finalWeight);
+
+		let color = "var(--blue)";
+		let width = needed;
+		let needText = needed.toFixed(1) + "%";
+		let article = "a";
+		if (t.letter == "A") article = "an";
+		let message = "Get at least " + needText + " on the final to finish with " + article + " " + t.letter + ".";
+
+		if (needed > 100) {
+			color = "var(--red)";
+			width = 100;
+			message = "Target mathematically unreachable. Aim for the next tier.";
+		} else if (needed <= 0) {
+			color = "var(--green)";
+			width = 0;
+			needText = "0%";
+			message = "Target already locked in!";
+		}
+
+		html += '<div class="tier">' +
+			'<div class="tierhead">' +
+				'<span class="badge" style="background:' + letterColor(t.letter) + '">' + t.letter + '</span>' +
+				'<span class="tiername">' + t.letter + ' (' + t.min + '%)</span>' +
+				'<span class="need" style="color:' + color + '">' + needText + '</span>' +
+			'</div>' +
+			'<div class="bar"><div class="fill" style="width:' + width + '%;background:' + color + '"></div></div>' +
+			'<div class="msg" style="color:' + color + '">' + message + '</div>' +
+			'</div>';
+	}
+	html += '</div>';
+
+	let best = r.points + r.finalWeight;
+	let worst = r.points;
+
+	html += '<div class="label">What if</div><div class="group">' +
+		'<div class="row"><span class="rowtext">100% on the final</span><span class="grey">' + showPct(best) + '% (' + letterFor(best) + ')</span></div>' +
+		'<div class="row"><span class="rowtext">0% on the final</span><span class="grey">' + showPct(worst) + '% (' + letterFor(worst) + ')</span></div>' +
+		'</div>';
+
+	box.innerHTML = html;
+}
+
+
+// ---------- STUDY TAB ----------
+
+function checkWorkload() {
+	hideError("studyError");
+	let box = document.getElementById("studyResult");
+	box.innerHTML = "";
+
+	let credits = parseFloat(document.getElementById("credits").value);
+	let work = parseFloat(document.getElementById("work").value);
+	if (document.getElementById("work").value.trim() == "") work = 0;
+
+	if (isNaN(credits) || credits <= 0) {
+		showError("studyError", "Enter how many credit hours you're taking.");
+		return;
+	}
+	if (credits > 30) {
+		showError("studyError", "That's more than 30 credit hours. Double check that number.");
+		return;
+	}
+	if (isNaN(work) || work < 0 || work > 100) {
+		showError("studyError", "Work + commute hours should be between 0 and 100.");
+		return;
+	}
+
+	let classHours = credits;
+	let studyHours = credits * 2;
+	let total = classHours + studyHours + work;
+
+	// bar goes to 80 hrs (or more if needed) with a line at the 60 hr limit
+	let scale = Math.max(80, total);
+	let fillColor = "var(--green)";
+	if (total > WEEK_LIMIT) fillColor = "var(--red)";
+
+	let html = '<div class="label">Hours per week</div><div class="group">' +
+		'<div class="row"><span class="rowtext">Class time</span><span class="grey">' + round1(classHours) + ' hrs</span></div>' +
+		'<div class="row"><span class="rowtext">Study time (2:1 rule)</span><span class="grey">' + round1(studyHours) + ' hrs</span></div>' +
+		'<div class="row"><span class="rowtext">Work + commute</span><span class="grey">' + round1(work) + ' hrs</span></div>' +
+		'<div class="row"><span class="rowtext"><b>Total</b></span><b>' + round1(total) + ' hrs</b></div>' +
+		'<div class="row barrow" style="display:block">' +
+			'<div class="bar"><div class="fill" style="width:' + (total / scale * 100) + '%;background:' + fillColor + '"></div>' +
+			'<div class="limit" style="left:' + (WEEK_LIMIT / scale * 100) + '%"></div></div>' +
+			'<div class="small">The line marks the ' + WEEK_LIMIT + ' hour limit.</div>' +
+		'</div>' +
+		'</div>';
+
+	if (total > WEEK_LIMIT) {
+		html += '<div class="alert bad"><b>HIGH BURNOUT RISK: Adjust Schedule</b>' +
+			'You are ' + round1(total - WEEK_LIMIT) + ' hours over the ' + WEEK_LIMIT + ' hour weekly limit. Try cutting work hours or dropping a class.</div>';
+	} else {
+		html += '<div class="alert ok"><b>Workload looks manageable</b>' +
+			'You have ' + round1(WEEK_LIMIT - total) + ' hours of room before the ' + WEEK_LIMIT + ' hour weekly limit.</div>';
+	}
+
+	box.innerHTML = html;
+}
+
+
+// ---------- TABS + CLOCK ----------
+
+function showTab(name) {
+	let names = ["grades", "final", "study"];
+	for (let i = 0; i < names.length; i++) {
+		document.getElementById("page-" + names[i]).className = "page hidden";
+		document.getElementById("tab-" + names[i]).className = "tab";
+	}
+	document.getElementById("page-" + name).className = "page";
+	document.getElementById("tab-" + name).className = "tab on";
+
+	if (name == "final") renderFinal();
+	document.getElementById("screen").scrollTop = 0;
+}
+
+function updateClock() {
+	let now = new Date();
+	let h = now.getHours() % 12;
+	if (h == 0) h = 12;
+	let m = now.getMinutes();
+	if (m < 10) m = "0" + m;
+	document.getElementById("clock").textContent = h + ":" + m;
+}
+
+
+blankCustom();
+renderCategories();
+renderFinal();
+updateClock();
+setInterval(updateClock, 15000);
+</script>
+</body>
+</html>
